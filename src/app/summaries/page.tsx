@@ -827,6 +827,8 @@ export default function SummariesPage() {
                             <SortTh field="salaryRegisterNo" keys={sortKeys} onSort={clickSortHeader} className="whitespace-nowrap">Sal. Reg. No.</SortTh>
                             <SortTh field="department" keys={sortKeys} onSort={clickSortHeader} className="hidden md:table-cell">Department</SortTh>
                             <th className="p-2 whitespace-nowrap">Arrear period</th>
+                            <th className="p-2 text-right" title="Basic pay in the last row of the statement">Pre-revised<br />Basic Pay</th>
+                            <th className="p-2 text-right" title="Basic pay in the last row of the statement">Revised<br />Basic Pay</th>
                             <SortTh field="madeOn" keys={sortKeys} onSort={clickSortHeader} className="whitespace-nowrap hidden lg:table-cell">Made on</SortTh>
                             {isAdmin && <SortTh field="userName" keys={sortKeys} onSort={clickSortHeader} className="hidden lg:table-cell">User</SortTh>}
                             <SortTh field="amount" keys={sortKeys} onSort={clickSortHeader} align="right">Amount</SortTh>
@@ -835,7 +837,7 @@ export default function SummariesPage() {
                         </thead>
                         <tbody>
                           {visibleStatements.length === 0 && (
-                            <tr><td colSpan={9} className="p-6 text-center text-muted-foreground">No statements to show.</td></tr>
+                            <tr><td colSpan={11} className="p-6 text-center text-muted-foreground">No statements to show.</td></tr>
                           )}
                           {visibleStatements.map((s) => {
                             const v = toRowValue(s);
@@ -875,6 +877,8 @@ export default function SummariesPage() {
                                 <td className="p-2 align-top whitespace-nowrap text-xs">
                                   {ymdToDisplay(v.fromDate) || "—"}<br />{ymdToDisplay(v.toDate) || "—"}
                                 </td>
+                                <td className="p-2 align-top text-right whitespace-nowrap text-xs">{s.lastBasic?.preRevised || "—"}</td>
+                                <td className="p-2 align-top text-right whitespace-nowrap text-xs">{s.lastBasic?.revised || "—"}</td>
                                 <td className="p-2 align-top whitespace-nowrap text-xs hidden lg:table-cell">{ymdToDisplay(statementCreatedYmd(s)) || "—"}</td>
                                 {isAdmin && <td className="p-2 align-top text-xs hidden lg:table-cell">{userLabel(s.userId || "", s.userName, s.userEmail)}</td>}
                                 <td className={`p-2 align-top text-right whitespace-nowrap font-semibold ${v.difference < 0 ? "text-rose-600" : ""}`}>

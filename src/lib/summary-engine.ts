@@ -69,6 +69,8 @@ export interface StatementLite {
   totals?: { drawn?: { total?: number }; due?: { total?: number }; difference?: number };
   /** saved pay fixation pages (counters kept on the statement) */
   payFixation?: { count?: number; bytes?: number; updatedAt?: string };
+  /** basic pay shown in the last row of the arrear statement (pre-revised = drawn, revised = due) */
+  lastBasic?: { preRevised: string; revised: string };
 }
 
 /** One summary line (also what is stored in a locked snapshot). */

@@ -44,7 +44,20 @@ const toStatementLite = (id: string, d: any): StatementLite => ({
   payFixation: d?.payFixation
     ? { count: Number(d.payFixation.count) || 0, bytes: Number(d.payFixation.bytes) || 0, updatedAt: d.payFixation.updatedAt || "" }
     : undefined,
+  lastBasic: lastRowBasic(d?.rows),
 });
+
+/** Basic pay of the last row of the statement ("" when not available). */
+const lastRowBasic = (rows: any): { preRevised: string; revised: string } | undefined => {
+  if (!Array.isArray(rows) || rows.length === 0) return undefined;
+  const last = rows[rows.length - 1];
+  const show = (c: any) => {
+    if (typeof c?.basicDisplay === "string" && c.basicDisplay.trim()) return c.basicDisplay.trim();
+    const n = Number(c?.basic);
+    return Number.isFinite(n) && n > 0 ? String(Math.round(n)) : "";
+  };
+  return { preRevised: show(last?.drawn), revised: show(last?.due) };
+};
 
 export async function fetchStatementsFor(uid: string, isAdmin: boolean): Promise<StatementLite[]> {
   const fs = need();
