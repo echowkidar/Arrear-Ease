@@ -510,7 +510,12 @@ export function createArrearEngine(rates: EngineRates) {
       const sideData = data[side];
       const payLevel = sideData.payLevel;
       const fullMonthBasic = side === 'paid' ? drawnBasicForMonth : dueBasicForMonth;
-      const proratedBasic = fullMonthBasic * monthProRataFactor;
+      // Basic Pay is rounded to the rupee first; DA / HRA / NPA / DP are then worked out on that rounded basic.
+      const proratedBasic = Math.round(fullMonthBasic * monthProRataFactor);
+      /** Rounded basic for the given part of the month (an allowance may run for fewer days). */
+      const roundedBasicFor = (factor: number) => Math.round(fullMonthBasic * factor);
+      /** Turns a full-month basic-linked amount into the amount for `factor` of the month, via the rounded basic. */
+      const scaleFor = (factor: number) => (fullMonthBasic > 0 ? roundedBasicFor(factor) / fullMonthBasic : factor);
 
       const getProratedFactorForAllowance = (allowanceFrom?: Date, allowanceTo?: Date): number => {
         const mStart = startOfMonth(currentDate);
@@ -597,7 +602,7 @@ export function createArrearEngine(rates: EngineRates) {
         }
         const prorationFactor = getProratedFactorForAllowance(sideData.npaFromDate, sideData.npaToDate);
         if (prorationFactor > 0) {
-          npa = fullMonthNpaCalculated * prorationFactor;
+          npa = Math.round(fullMonthNpaCalculated * scaleFor(prorationFactor));
         }
       }
 
@@ -671,13 +676,18 @@ export function createArrearEngine(rates: EngineRates) {
             const hra5thRate = city.fifthCpcCityClass === 'B-2'
               ? fifthCpcConfig.hra5thRate
               : (fifthCpcConfig.hra5thRateByClass?.[city.fifthCpcCityClass] ?? DEFAULT_5TH_HRA_BY_CLASS[city.fifthCpcCityClass]);
-            let fullMonthHra = hraBase * (hra5thRate / 100);
+            let hraRate = hra5thRate;
             if (sideData.hraFixedRateApplicable && sideData.hraFixedRate && sideData.hraFixedRateFromDate && sideData.hraFixedRateToDate) {
               if (isWithinInterval(currentDate, { start: sideData.hraFixedRateFromDate, end: sideData.hraFixedRateToDate })) {
-                fullMonthHra = hraBase * (sideData.hraFixedRate / 100);
+                hraRate = sideData.hraFixedRate;
               }
             }
-            hra = fullMonthHra * prorationFactor;
+            // HRA on the rounded (Basic + DP + NPA) for the HRA days
+            const b = roundedBasicFor(prorationFactor);
+            const roundedHraBase = b
+              + (isDpMerged ? Math.round(b * 0.50) : 0)
+              + (sideData.npaApplicable ? Math.round(fullMonthNpaCalculated * scaleFor(prorationFactor)) : 0);
+            hra = hraBase > 0 ? roundedHraBase * (hraRate / 100) : 0;
           } else if (is6thCpc) {
             // 6th CPC: HRA is on (Basic Pay + NPA)
             const hraBase = fullMonthBasic + (sideData.npaApplicable ? fullMonthNpaCalculated : 0);
@@ -686,29 +696,31 @@ export function createArrearEngine(rates: EngineRates) {
               : city.hraCityClass === 'Z'
                 ? (sixthCpcConfig.hra6thRateZ ?? DEFAULT_6TH_HRA_BY_CLASS.Z)
                 : sixthCpcConfig.hra6thRate;
-            let fullMonthHra = hraBase * (hra6thRate / 100);
+            let hraRate = hra6thRate;
             if (sideData.hraFixedRateApplicable && sideData.hraFixedRate && sideData.hraFixedRateFromDate && sideData.hraFixedRateToDate) {
               if (isWithinInterval(currentDate, { start: sideData.hraFixedRateFromDate, end: sideData.hraFixedRateToDate })) {
-                fullMonthHra = hraBase * (sideData.hraFixedRate / 100);
+                hraRate = sideData.hraFixedRate;
               }
             }
-            hra = fullMonthHra * prorationFactor;
+            // HRA on the rounded (Basic + NPA) for the HRA days
+            const roundedHraBase = roundedBasicFor(prorationFactor)
+              + (sideData.npaApplicable ? Math.round(fullMonthNpaCalculated * scaleFor(prorationFactor)) : 0);
+            hra = hraBase > 0 ? roundedHraBase * (hraRate / 100) : 0;
           } else {
             // 7th CPC: HRA is DA-slab based from hraRates table, or fixed rate override if active
-            const hraBase = fullMonthBasic;
-            let fullMonthHra = 0;
+            // HRA on the rounded basic for the HRA days; a minimum HRA is prorated by days
+            const roundedHraBase = roundedBasicFor(prorationFactor);
             if (sideData.hraFixedRateApplicable && sideData.hraFixedRate && sideData.hraFixedRateFromDate && sideData.hraFixedRateToDate && isWithinInterval(currentDate, { start: sideData.hraFixedRateFromDate, end: sideData.hraFixedRateToDate })) {
-              fullMonthHra = hraBase * (sideData.hraFixedRate / 100);
+              hra = roundedHraBase * (sideData.hraFixedRate / 100);
             } else {
               const hraRateDetails = getRateForDate(hraRates, currentDate, { daRate: effectiveDaRate, cityClass: city.hraCityClass, defaultCityClass: 'Y' });
               if (hraRateDetails) {
-                fullMonthHra = hraBase * (hraRateDetails.rate / 100);
+                hra = roundedHraBase * (hraRateDetails.rate / 100);
                 if (hraRateDetails.minAmount && hraRateDetails.minAmount > 0) {
-                  fullMonthHra = Math.max(fullMonthHra, hraRateDetails.minAmount);
+                  hra = Math.max(hra, hraRateDetails.minAmount * prorationFactor);
                 }
               }
             }
-            hra = fullMonthHra * prorationFactor;
           }
         }
       }
