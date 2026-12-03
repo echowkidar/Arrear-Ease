@@ -62,7 +62,8 @@ const LEVEL_METADATA: Record<string, { payBand: string; gradePay: number | strin
   "13": { payBand: "PB-4 (37400-67000)", gradePay: 8700, minPay: 123100, maxPay: 215900, stages: 20, description: "Selection Grade / Director" },
   "13-A": { payBand: "PB-4 (37400-67000)", gradePay: 8900, minPay: 131100, maxPay: 216600, stages: 18, description: "Senior Administrative Grade (SAG)" },
   "AL-13-A": { payBand: "PB-4 (37400-67000)", gradePay: 9000, minPay: 131400, maxPay: 217100, stages: 18, description: "Academic Level 13-A - Associate Professor" },
-  "14/AL-14": { payBand: "PB-4 (37400-67000)", gradePay: 10000, minPay: 144200, maxPay: 218200, stages: 15, description: "Joint Secretary / Senior Professor" },
+  "14/AL-14": { payBand: "PB-4 (37400-67000)", gradePay: 10000, minPay: 144200, maxPay: 218200, stages: 15, description: "Joint Secretary / Professor" },
+  "AL-15": { payBand: "HAG (67000-79000)", gradePay: "Nil", minPay: 182200, maxPay: 224100, stages: 8, description: "Academic Level 15 - Senior Professor" },
   "15VC": { payBand: "Apex (75000-80000)", gradePay: "Fixed", minPay: 210000, maxPay: 210000, stages: 1, description: "Vice Chancellor / Apex Scale" },
 };
 
@@ -87,6 +88,7 @@ const SIXTH_CPC_STRUCTURE = [
   { level: "13-A", gradePay: 8900, payBand: "PB-4 (37400-67000)", entryPay7th: 131100, level7th: "Level 13-A" },
   { level: "AL-13-A", gradePay: 9000, payBand: "PB-4 (37400-67000)", entryPay7th: 131400, level7th: "Level AL-13-A" },
   { level: "14/AL-14", gradePay: 10000, payBand: "PB-4 (37400-67000)", entryPay7th: 144200, level7th: "Level 14/AL-14" },
+  { level: "AL-15", gradePay: 0, payBand: "HAG (67000-79000)", entryPay7th: 182200, level7th: "Level AL-15" },
   { level: "15VC", gradePay: 0, payBand: "Apex (75000-80000)", entryPay7th: 210000, level7th: "Level 15VC" },
 ];
 
@@ -109,7 +111,7 @@ export function RatesMatrixViewerModal({
 
   // Split for 2-Part Official Pay Matrix Printout
   const part1Levels = useMemo(() => payLevels7th.filter((l) => ["1", "2", "3", "4", "5", "6", "7", "8", "9"].includes(l.level)), [payLevels7th]);
-  const part2Levels = useMemo(() => payLevels7th.filter((l) => ["10", "AL-10", "11", "AL-11", "12", "AL-12", "13", "13-A", "AL-13-A", "14/AL-14", "15VC"].includes(l.level)), [payLevels7th]);
+  const part2Levels = useMemo(() => payLevels7th.filter((l) => ["10", "AL-10", "11", "AL-11", "12", "AL-12", "13", "13-A", "AL-13-A", "14/AL-14", "AL-15", "15VC"].includes(l.level)), [payLevels7th]);
 
   // Filtered Pay Levels for Screen View
   const filteredPayLevels = useMemo(() => {
@@ -117,7 +119,7 @@ export function RatesMatrixViewerModal({
     if (selectedLevelFilter === "pb1") return payLevels7th.filter((l) => ["1", "2", "3", "4", "5"].includes(l.level));
     if (selectedLevelFilter === "pb2") return payLevels7th.filter((l) => ["6", "7", "8", "9"].includes(l.level));
     if (selectedLevelFilter === "pb3") return payLevels7th.filter((l) => ["10", "AL-10", "11", "AL-11", "12", "AL-12"].includes(l.level));
-    if (selectedLevelFilter === "pb4") return payLevels7th.filter((l) => ["13", "13-A", "AL-13-A", "14/AL-14", "15VC"].includes(l.level));
+    if (selectedLevelFilter === "pb4") return payLevels7th.filter((l) => ["13", "13-A", "AL-13-A", "14/AL-14", "AL-15", "15VC"].includes(l.level));
     return payLevels7th.filter((l) => l.level === selectedLevelFilter);
   }, [selectedLevelFilter, payLevels7th]);
 

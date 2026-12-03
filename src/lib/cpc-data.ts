@@ -157,6 +157,8 @@ export const cpcData: Record<string, { payLevels: Array<{ level: string; gradePa
       { level: "13-A", gradePay: 8900, payBand: "37400-67000", values: [] },
       { level: "AL-13-A", gradePay: 9000, payBand: "37400-67000", values: [] },
       { level: "14/AL-14", gradePay: 10000, payBand: "37400-67000", values: [] },
+      // Senior Professor: HAG scale 67000-(3%)-79000, no grade pay
+      { level: "AL-15", gradePay: null, payBand: "67000-79000", values: [] },
       { level: "15VC", gradePay: null, payBand: "75000", values: [] }
     ],
   },
@@ -345,6 +347,12 @@ export const cpcData: Record<string, { payLevels: Array<{ level: string; gradePa
           144200, 148500, 153000, 157600, 162300, 167200, 172200, 177400,
           182700, 188200, 193800, 199600, 205600, 211800, 218200,
         ],
+      },
+      {
+        // Academic Level 15 (Senior Professor, pre-revised HAG 67000-79000), UGC Pay Matrix
+        // (MHRD letter No. 1-7/2015-U.II(1) dated 02.11.2017, Annexure-I)
+        level: 'AL-15',
+        values: [182200, 187700, 193300, 199100, 205100, 211300, 217600, 224100],
       },
       { level: '15VC', values: [210000] },
     ],

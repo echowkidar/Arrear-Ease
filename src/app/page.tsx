@@ -1078,7 +1078,7 @@ export default function Home() {
     if (!cpc) return [];
     return cpcData[cpc].payLevels.map((pl: any) => ({
       value: pl.level,
-      label: cpc === '5th' ? `${pl.scale} (${pl.payBand})` : cpc === '6th' ? `GP ${pl.gradePay} (${pl.payBand})` : `Level ${pl.level}`
+      label: cpc === '5th' ? `${pl.scale} (${pl.payBand})` : cpc === '6th' ? (pl.gradePay ? `GP ${pl.gradePay} (${pl.payBand})` : `${pl.level === "AL-15" ? "AL-15 HAG" : pl.level} (${pl.payBand})`) : `Level ${pl.level}`
     }));
   };
 
@@ -1091,7 +1091,7 @@ export default function Home() {
     }
     if (cpc === '6th') {
       const pl = cpcData['6th']?.payLevels?.find((p: any) => String(p.level) === String(level));
-      if (pl) return `GP ${pl.gradePay} (${pl.payBand})`;
+      if (pl) return (pl.gradePay ? `GP ${pl.gradePay} (${pl.payBand})` : `${pl.level === "AL-15" ? "AL-15 HAG" : pl.level} (${pl.payBand})`);
       return `Level ${level}`;
     }
     return String(level).startsWith('Level') || String(level).startsWith('AL-') || String(level).startsWith('GP') ? String(level) : `Level ${level}`;

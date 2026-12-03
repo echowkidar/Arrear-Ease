@@ -146,9 +146,11 @@ export const SIXTH_CPC_ALLOWANCES_START = new Date(2008, 8, 1);
 // A-1/A class cities (higher rates): 3200 | 1600 | 600 (1600 if pay in pay band >= 7440).
 export const getSixthCpcTaAmount = (payLevel: string | undefined, basicPay: number, taCityType: TaCityType = "other"): number => {
   const level = cpcData["6th"].payLevels.find((l) => l.level === payLevel);
+  const higher = taCityType === "higher";
+  // HAG scale (AL-15, Senior Professor) has no grade pay but draws the highest TA
+  if (payLevel === "AL-15") return higher ? 3200 : 1600;
   const gradePay = level?.gradePay;
   if (!gradePay) return 0; // e.g. VC fixed pay — use TA fixed-rate override if needed
-  const higher = taCityType === "higher";
   if (gradePay >= 5400) return higher ? 3200 : 1600;
   if (gradePay >= 4200) return higher ? 1600 : 800;
   const payInPayBand = basicPay - gradePay;
@@ -383,8 +385,8 @@ export function createArrearEngine(rates: EngineRates) {
 
           if (isFixedPayLevel) {
             newBasic = trackerBasic;
-          } else if (sideData.cpc === '7th' && trackerBasic >= 218200) {
-            newBasic = trackerBasic; // Freeze at 218200 or above
+          } else if (sideData.cpc === '7th' && trackerBasic >= 218200 && String(sideData.payLevel) !== 'AL-15') {
+            newBasic = trackerBasic; // Freeze at 218200 or above (AL-15 runs up to 224100 via its own cells)
           } else if (sideData.cpc === '7th' && sideData.payLevel) {
             // 7th CPC: increment = next cell in the same Level of the Pay Matrix.
             // At the maximum of the Level there is no further increment (no figure
@@ -434,6 +436,10 @@ export function createArrearEngine(rates: EngineRates) {
             const incrementAmount = Math.floor(trackerBasic * 0.03); // Discard/ignore paise
             const roundedIncrement = Math.ceil(incrementAmount / 10) * 10; // Round off to next multiple of 10
             newBasic = trackerBasic + roundedIncrement;
+            // 6th CPC HAG scale (AL-15, Senior Professor) 67000-79000: increment never goes above 79000
+            if (sideData.cpc === '6th' && String(sideData.payLevel) === 'AL-15') {
+              newBasic = Math.max(trackerBasic, Math.min(newBasic, 79000));
+            }
           }
 
           if (newBasic !== null) {

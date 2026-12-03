@@ -75,7 +75,7 @@ export const dynamic = 'force-dynamic';
 
 const allPayLevels = [
     ...cpcData['5th'].payLevels.map(pl => ({ key: `5th-${pl.level}`, value: pl.level, label: `5th CPC: ${pl.scale}` })),
-    ...cpcData['6th'].payLevels.map(pl => ({ key: `6th-${pl.level}`, value: pl.level, label: `6th CPC: GP ${pl.gradePay} (${pl.payBand})`})),
+    ...cpcData['6th'].payLevels.map(pl => ({ key: `6th-${pl.level}`, value: pl.level, label: pl.gradePay ? `6th CPC: GP ${pl.gradePay} (${pl.payBand})` : `6th CPC: ${pl.level === "AL-15" ? "AL-15 HAG" : pl.level} (${pl.payBand})`})),
     ...cpcData['7th'].payLevels.map(pl => ({ key: `7th-${pl.level}`, value: pl.level, label: `7th CPC: Level ${pl.level}`}))
 ];
 
