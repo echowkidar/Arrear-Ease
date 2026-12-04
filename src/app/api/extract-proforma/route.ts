@@ -88,11 +88,15 @@ Use the image to extract:
 - From Date: Find the "Internal Audit Office Endorsement" section at the bottom. Extract the date immediately following the first "on" (e.g. "Pay Fixed at 26000 on 17.01.2023"). Format as YYYY-MM-DD.
 - Pay Fixation Reference: Combine the "D.No./PRC Dated" from the top right corner AND the details from Section 14 "O.M./Ref. No. & Date".
 - Existing Level in the revised pay structure (extract the level number, e.g. "12" from "Level - 12" or "AL-12" if applicable). IMPORTANT: Must EXACTLY match one of these valid levels: [${validPayLevels}]. If it doesn't match, choose the closest valid level.
+- PAY LEVEL MAPPING (applies to both payLevel fields). The level is often printed with its pay range, e.g. "AL - 14 (₹ 144200-218200)": ignore spaces and the range, and map as follows:
+  * "AL - 14", "AL-14", "Level 14", "Level - 14" (Professor, range 144200-218200) => "14/AL-14"
+  * "AL - 15", "AL-15", "Academic Level 15", "Level 15", HAG scale, or the promotion is to Senior Professor (range 182200-224100) => "AL-15"
+  * "15VC" is ONLY for a Vice Chancellor on fixed pay of 210000. NEVER use "15VC" for a Professor or Senior Professor.
 - Pay in the revised pay structure as on the effective date (this is paid.basicPay)
 - Date of Next Increment in the existing level (Section 8) (extract month number for paid.incrementMonth, e.g. "7" if July, "1" if Jan)
 - Level in which appointed/promoted (this is toBePaid.payLevel, e.g. "13" from "Level - 13"). IMPORTANT: Must EXACTLY match one of these valid levels: [${validPayLevels}]. If it doesn't match, choose the closest valid level.
 - Pay in the upgraded Level (Section 12) (this is toBePaid.basicPay, e.g. 26000)
-- Date of Next Increment in upgraded level (Section 13) (extract month number for toBePaid.incrementMonth, e.g. "7" if July, "1" if Jan)
+- Date of Next Increment in upgraded level (Section 13) (extract month number for toBePaid.incrementMonth, e.g. "7" if July, "1" if Jan). If it says "N/A", "NA", "Nil" or the pay is fixed at the maximum ("Max."), return "" (no further increment).
 - hasRefixationSection: true ONLY if the document has a separate item numbered "12(a)" (or "12 (a)") that gives a RE-FIXED pay with its own date. Otherwise false. Most proformas do NOT have it.
 - Re-fixed amount (Section 12(a)) (this is toBePaid.refixedBasicPay, e.g. 27600). If there is no Section 12(a), return 0. NEVER copy the existing pay, the pay in the upgraded level, or any other number into this field.
 - Date of re-fixation (Section 12(a)) (this is toBePaid.refixedBasicPayDate as YYYY-MM-DD and refixedBasicPayDateText exactly as printed). A re-fixation date is always 1st January or 1st July (usually "01.07.YYYY" = 1st July). If there is no Section 12(a), return "" for both.
