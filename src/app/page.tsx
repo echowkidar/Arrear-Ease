@@ -2,7 +2,7 @@
 "use client";
 import { useEffect } from 'react'
 import React from "react";
-import { useForm, useFormContext } from "react-hook-form";
+import { useForm, useFormContext, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import Link from "next/link";
@@ -966,6 +966,8 @@ export default function Home() {
   const form = useForm<ArrearFormData>({
     resolver: zodResolver(formSchema),
     defaultValues: buildEmptyFormValues(),
+    // onInvalid() opens the right salary tab and focuses the field itself
+    shouldFocusError: false,
   });
 
   const { dirtyFields } = form.formState;
@@ -1107,6 +1109,61 @@ export default function Home() {
       return;
     }
     window.print();
+  };
+
+  /**
+   * Calculation blocked by a missing / wrong value: open the side (Already Paid / To be Paid)
+   * that has the problem, then scroll to the first highlighted field and put the cursor there.
+   * Works the same on desktop and mobile (scrollIntoView + focus).
+   */
+  const onInvalid = (errors: FieldErrors<ArrearFormData>) => {
+    const sides = ['paid', 'toBePaid'] as const;
+    const hasTopLevel = Object.keys(errors).some((k) => !(sides as readonly string[]).includes(k));
+    const side = hasTopLevel ? null : errors.paid ? 'paid' : errors.toBePaid ? 'toBePaid' : null;
+
+    // First error (path + message), skipping the DOM ref react-hook-form keeps on each error
+    const firstError = (obj: any, path: string[] = []): { path: string[]; message: string } | null => {
+      if (!obj || typeof obj !== 'object') return null;
+      if (typeof obj.message === 'string' && obj.message) return { path, message: obj.message };
+      for (const k of Object.keys(obj)) {
+        if (k === 'ref' || k === 'types') continue;
+        const found = firstError(obj[k], [...path, k]);
+        if (found) return found;
+      }
+      return null;
+    };
+    // Fields above the salary tabs come first; otherwise the side that has the error
+    const scope: Record<string, unknown> = side
+      ? { [side]: errors[side] }
+      : Object.fromEntries(Object.entries(errors).filter(([k]) => !(sides as readonly string[]).includes(k)));
+    const first = firstError(scope);
+    const fieldName = first?.path.length
+      ? first.path[first.path.length - 1].replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase())
+      : '';
+    const sideLabel = side === 'paid' ? 'Already Paid' : side === 'toBePaid' ? 'To be Paid' : '';
+
+    if (side) setSalaryTab(side);
+    toast({
+      variant: 'destructive',
+      title: 'Please complete the highlighted field',
+      description: [sideLabel, fieldName].filter(Boolean).join(' › ') + (first?.message ? `: ${first.message}` : ''),
+    });
+
+    // The tab content mounts after the switch, so look for the field a few times
+    const focusFirstInvalid = (tries: number) => {
+      const el = document.querySelector<HTMLElement>('#arrear-form [aria-invalid="true"]');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+        return;
+      }
+      if (tries > 0) {
+        setTimeout(() => focusFirstInvalid(tries - 1), 80);
+      } else if (side) {
+        document.getElementById('salary-components-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+    setTimeout(() => focusFirstInvalid(6), 50);
   };
 
   const onSubmit = (data: ArrearFormData) => {
@@ -1305,7 +1362,7 @@ export default function Home() {
           document.getElementById("statement-section")?.scrollIntoView({ behavior: 'smooth' });
         }, 100);
       } else {
-        form.handleSubmit(onSubmit)();
+        form.handleSubmit(onSubmit, onInvalid)();
       }
     } catch (error) {
       console.error("Recalculation error:", error);
@@ -2157,7 +2214,7 @@ export default function Home() {
 
     // Automatically trigger form submission (calculation)
     setTimeout(() => {
-      form.handleSubmit(onSubmit)();
+      form.handleSubmit(onSubmit, onInvalid)();
     }, 100);
   };
 
@@ -3383,7 +3440,7 @@ export default function Home() {
         </div>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 no-print">
+          <form id="arrear-form" onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-8 no-print">
             {/* Top row: Employee Details & Calculation Period side-by-side */}
             {/* 5 : 7 split — the employee card is short, the period card has more fields */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -3591,7 +3648,7 @@ export default function Home() {
                   <CardDescription>Define salary structures before and after the revision.</CardDescription>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  <Tabs value={salaryTab} onValueChange={(v) => setSalaryTab(v as 'paid' | 'toBePaid')} className="w-full">
+                  <Tabs id="salary-components-tabs" value={salaryTab} onValueChange={(v) => setSalaryTab(v as 'paid' | 'toBePaid')} className="w-full scroll-mt-20">
                     <TabsList className="grid w-full grid-cols-2 p-1.5 bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800 rounded-2xl gap-3 h-auto shadow-xs">
                       <TabsTrigger 
                         value="paid" 
